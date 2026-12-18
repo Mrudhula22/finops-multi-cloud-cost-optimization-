@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../App';
 
 export default function LoginPage() {
@@ -49,7 +49,7 @@ export default function LoginPage() {
           </form>
           <p className="text-center text-xs text-gray-500 mt-6">
             Don't have an account?{' '}
-            <a href="/register" className="text-indigo-400 hover:underline">Register</a>
+            <Link to="/register" className="text-indigo-400 hover:underline">Register</Link>
           </p>
         </div>
       </div>

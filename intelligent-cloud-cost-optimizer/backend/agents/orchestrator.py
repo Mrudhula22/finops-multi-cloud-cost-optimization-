@@ -30,6 +30,15 @@ from agents.execution_agent import ExecutionAgent
 
 logger = logging.getLogger(__name__)
 
+def _get_eaf_pipeline():
+    """Lazy import EAF pipeline to avoid startup errors if deps missing."""
+    try:
+        from eaf_pipeline import EAFDecisionPipeline
+        return EAFDecisionPipeline()
+    except Exception as e:
+        logger.warning("EAFDecisionPipeline unavailable: %s", e)
+        return None
+
 # Map plan task agent names → agent classes
 AGENT_REGISTRY = {
     "planner_agent":     PlannerAgent,
@@ -136,6 +145,10 @@ class AgentOrchestrator:
                 errors.append(f"{agent_name}: {agent_result.error}")
                 logger.warning("Agent %s failed — continuing pipeline.", agent_name)
 
+            # ── After optimization: run EAF pipeline (game theory + policy + twin-plan) ──
+            if agent_name == "optimization_agent" and agent_result.success:
+                await self._run_eaf_pipeline(errors)
+
         # ── Compile final output ──────────────────────────────────────────────
         elapsed = round((time.time() - start_ts) * 1000, 1)
         logger.info("Orchestrator DONE | %.0f ms | errors=%d", elapsed, len(errors))
@@ -147,6 +160,82 @@ class AgentOrchestrator:
             errors=errors,
             elapsed_ms=elapsed,
         )
+
+    async def _run_eaf_pipeline(self, errors: List[str]) -> None:
+        """
+        Run EAF Algorithm 1 on the optimization recommendations:
+          - Game theory (already applied in OptimizationAgent)
+          - Policy locking (8 checks)
+          - Twin-plan reversibility (Forward + Rollback Terraform)
+          - Route: AUTO_EXECUTE | MANUAL_REVIEW | SUPPRESSED
+        Stores EAF decisions back into shared memory.
+        """
+        recommendations = self.memory.get("recommendations", [])
+        if not recommendations:
+            return
+
+        eaf = _get_eaf_pipeline()
+        if not eaf:
+            logger.warning("EAF pipeline not available — skipping.")
+            return
+
+        try:
+            decisions = eaf.run(recommendations)
+
+            # Build a map: recommendation_id → EAF decision
+            eaf_map = {d.recommendation_id: d for d in decisions}
+
+            # Enrich each recommendation with EAF routing + twin plans
+            enriched = []
+            for rec in recommendations:
+                rid = rec.get("recommendation_id")
+                decision = eaf_map.get(rid)
+                if decision:
+                    rec["eaf_route"]            = decision.route
+                    rec["reversibility"]        = decision.reversibility
+                    rec["auto_apply_eligible"]  = decision.auto_apply_eligible
+                    rec["policy_passed"]        = decision.policy_passed
+                    rec["policy_signature"]     = decision.policy_signature
+                    rec["safety_summary"]       = decision.safety_summary
+                    rec["cost_of_reversal_inr"] = decision.cost_of_reversal
+                    rec["revert_time_seconds"]  = decision.revert_time_seconds
+                    rec["what_is_lost"]         = decision.what_is_lost
+                    rec["eaf_explanation"]      = decision.explanation
+                    rec["terraform"] = {
+                        "forward":  decision.forward_terraform,
+                        "rollback": decision.rollback_terraform,
+                    }
+                    # Apply game theory results to rec if available
+                    if decision.game_theory:
+                        rec["game_theory"] = decision.game_theory
+
+                    # Suppress policy-failed recommendations
+                    if decision.route == "SUPPRESSED":
+                        rec["status"] = "suppressed"
+
+                enriched.append(rec)
+
+            # Summary counts
+            auto_count     = sum(1 for d in decisions if d.route == "AUTO_EXECUTE")
+            manual_count   = sum(1 for d in decisions if d.route == "MANUAL_REVIEW")
+            suppress_count = sum(1 for d in decisions if d.route == "SUPPRESSED")
+
+            self.memory.set("recommendations", enriched)
+            self.memory.set("eaf_summary", {
+                "auto_execute":  auto_count,
+                "manual_review": manual_count,
+                "suppressed":    suppress_count,
+                "total":         len(decisions),
+            })
+
+            logger.info(
+                "[EAF] AUTO=%d  MANUAL=%d  SUPPRESSED=%d",
+                auto_count, manual_count, suppress_count,
+            )
+
+        except Exception as e:
+            logger.error("EAF pipeline error: %s", e)
+            errors.append(f"EAFPipeline: {str(e)}")
 
     # ── Helpers ───────────────────────────────────────────────────────────────
 
@@ -162,6 +251,7 @@ class AgentOrchestrator:
         predictions  = self.memory.get("predictions", {})
         explained    = self.memory.get("explained_recommendations", [])
         exec_results = self.memory.get("execution_results", [])
+        eaf_summary  = self.memory.get("eaf_summary", {})
 
         return {
             "query":    query,
@@ -185,6 +275,9 @@ class AgentOrchestrator:
             "total_savings_available": sum(
                 r.get("estimated_saving", 0) for r in explained
             ),
+
+            # ── EAF routing summary ───────────────────────────────────────────
+            "eaf_summary": eaf_summary,
 
             # ── Execution ─────────────────────────────────────────────────────
             "execution_results": exec_results,

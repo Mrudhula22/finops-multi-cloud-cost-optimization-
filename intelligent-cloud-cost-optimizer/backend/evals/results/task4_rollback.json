@@ -1,0 +1,100 @@
+{
+  "generated_at": "2026-10-25T15:26:39.162330",
+  "runs": 12,
+  "infrastructure": "mock (no real credentials)",
+  "rollback_engine": {
+    "name": "RollbackEngine.rollback (production /api path)",
+    "runs": 12,
+    "min_ms": 0.012,
+    "median_ms": 0.014,
+    "mean_ms": 0.018,
+    "max_ms": 0.055,
+    "p95_ms": 0.025,
+    "stdev_ms": 0.012
+  },
+  "execution_agent_rollback": {
+    "name": "ExecutionAgent._rollback (orchestrator, simulated)",
+    "runs": 12,
+    "min_ms": 0.004,
+    "median_ms": 0.004,
+    "mean_ms": 0.005,
+    "max_ms": 0.009,
+    "p95_ms": 0.006,
+    "stdev_ms": 0.002
+  },
+  "post_execution_monitor": {
+    "name": "PostExecutionMonitor.monitor (30-min window, mocked)",
+    "runs": 12,
+    "min_ms": 0.002,
+    "median_ms": 0.003,
+    "mean_ms": 0.003,
+    "max_ms": 0.008,
+    "p95_ms": 0.005,
+    "stdev_ms": 0.002,
+    "claimed_window_minutes": 30,
+    "actual_sleep": "asyncio.sleep(0) \u2014 window completes instantly (non-blocking)",
+    "final_verdicts": [
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass",
+      "pass"
+    ]
+  },
+  "raw_ms": {
+    "rollback_engine": [
+      0.055,
+      0.025,
+      0.018,
+      0.014,
+      0.015,
+      0.014,
+      0.015,
+      0.014,
+      0.013,
+      0.012,
+      0.012,
+      0.013
+    ],
+    "execution_agent_rollback": [
+      0.009,
+      0.006,
+      0.005,
+      0.004,
+      0.004,
+      0.004,
+      0.004,
+      0.004,
+      0.004,
+      0.004,
+      0.004,
+      0.004
+    ],
+    "post_execution_monitor": [
+      0.008,
+      0.005,
+      0.003,
+      0.003,
+      0.003,
+      0.003,
+      0.003,
+      0.003,
+      0.002,
+      0.003,
+      0.003,
+      0.003
+    ]
+  },
+  "honesty_notes": [
+    "Cloud ops mocked; latency measures the rollback code path, not a real cloud API call.",
+    "Real rollback would be dominated by the provider resize API (seconds-minutes).",
+    "PostExecutionMonitor claims a 30-min window but uses asyncio.sleep(0), completing instantly."
+  ]
+}

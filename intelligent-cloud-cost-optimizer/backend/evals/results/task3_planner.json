@@ -1,0 +1,62 @@
+{
+  "generated_at": "2026-10-25T15:26:39.760677",
+  "query": "Optimize and reduce my AWS costs next month \u2014 budget is overrunning, urgent",
+  "runs": 8,
+  "real_openai_key_present": false,
+  "rule_based": {
+    "runs": 8,
+    "unique_signatures": 1,
+    "exact_match_rate": 1.0,
+    "structural_match_rate": 1.0,
+    "most_common_signature": {
+      "actions": [
+        "collect_all_costs",
+        "explain_recommendations",
+        "forecast_costs",
+        "generate_recommendations"
+      ],
+      "agents": [
+        "data_agent",
+        "explanation_agent",
+        "optimization_agent",
+        "prediction_agent"
+      ],
+      "mode": "recommendation",
+      "providers": [
+        "aws"
+      ],
+      "urgency": "high"
+    },
+    "signature_distribution": {
+      "{\"actions\": [\"collect_all_costs\", \"explain_recommendations\", \"forecast_costs\", \"generate_recommendations\"], \"agents\": [\"data_agent\", \"explanation_agent\", \"optimization_agent\", \"prediction_agent\"], \"mode\": \"recommendation\", \"providers\": [\"aws\"], \"urgency\": \"high\"}": 8
+    }
+  },
+  "llm": {
+    "skipped": true,
+    "reason": "placeholder key \u2014 LLM call 401s, falls back to rule-based",
+    "fallback_verification": {
+      "placeholder_client_constructed": true,
+      "fallback_triggered_on_simulated_401": true,
+      "resulting_plan_signature": {
+        "agents": [
+          "data_agent",
+          "explanation_agent",
+          "optimization_agent",
+          "prediction_agent"
+        ],
+        "actions": [
+          "collect_all_costs",
+          "explain_recommendations",
+          "forecast_costs",
+          "generate_recommendations"
+        ],
+        "mode": "recommendation",
+        "providers": [
+          "aws"
+        ],
+        "urgency": "high"
+      }
+    }
+  },
+  "how_to_run_llm_mode": "Set a real OPENAI_API_KEY in .env, then re-run this script."
+}

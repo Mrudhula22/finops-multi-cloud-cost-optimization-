@@ -205,9 +205,11 @@ class PolicyEngine:
         violations, passed = [], []
         rec_type = rec.get("rec_type", "")
 
-        # Termination requires elevated IAM — flag if confidence < 0.95
+        # Termination requires elevated IAM — flag if confidence < 0.90
         if rec_type in ("idle", "terminate_instance"):
-            conf = rec.get("confidence", 0)
+            # Read confidence from either field name (recommendations use
+            # "confidence", demo workloads use "confidence_score").
+            conf = rec.get("confidence") or rec.get("confidence_score") or 0
             if conf < 0.90:
                 violations.append(PolicyViolation(
                     policy_id="IAM-001",

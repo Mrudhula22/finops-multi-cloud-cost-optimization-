@@ -23,16 +23,16 @@ _DEMO_HASH = None
 def _get_demo_hash():
     global _DEMO_HASH
     if _DEMO_HASH is None:
-        _DEMO_HASH = pwd.hash("admin123")
+        _DEMO_HASH = pwd.hash("mrudhula@22")
     return _DEMO_HASH
 
 def _get_demo_users():
     return {
-        "admin@demo.com": {
+        "mrudhula22@gmail.com": {
             "id": "demo-user-001",
-            "email": "admin@demo.com",
+            "email": "mrudhula22@gmail.com",
             "hashed_password": _get_demo_hash(),
-            "full_name": "Demo Admin",
+            "full_name": "Mrudhula",
             "is_active": True,
             "is_admin": True,
             "created_at": datetime(2024, 1, 1),

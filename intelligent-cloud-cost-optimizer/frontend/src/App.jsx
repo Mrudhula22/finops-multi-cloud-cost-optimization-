@@ -10,6 +10,7 @@ import RecommendationsPage from './pages/Recommendations';
 import MultiCloudPage from './pages/MultiCloud';
 import AuditLogsPage  from './pages/AuditLogs';
 import LoginPage      from './pages/Login';
+import RegisterPage   from './pages/Register';
 import EAFPage        from './pages/EAFRecommendations';
 import MetricsPage    from './pages/MetricsDashboard';
 import ResultsPage    from './pages/ResultsDashboard';
@@ -36,10 +37,15 @@ function AuthProvider({ children }) {
     localStorage.setItem('token', data.access_token);
     setUser(data.user);
   };
+  const register = async (creds) => {
+    const data = await authAPI.register(creds);
+    localStorage.setItem('token', data.access_token);
+    setUser(data.user);
+  };
   const logout = () => { localStorage.removeItem('token'); setUser(null); };
 
   if (loading) return <div className="flex items-center justify-center h-screen text-white">Loading...</div>;
-  return <AuthContext.Provider value={{ user, login, logout }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, login, register, logout }}>{children}</AuthContext.Provider>;
 }
 
 // ── Layout ────────────────────────────────────────────────────────────────────
@@ -104,6 +110,7 @@ export default function App() {
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
           <Route path="/"               element={<PrivateRoute><Dashboard /></PrivateRoute>} />
           <Route path="/costs"          element={<PrivateRoute><CostPage /></PrivateRoute>} />
           <Route path="/forecast"       element={<PrivateRoute><ForecastPage /></PrivateRoute>} />

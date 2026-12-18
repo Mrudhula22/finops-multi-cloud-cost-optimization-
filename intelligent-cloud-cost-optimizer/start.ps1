@@ -23,5 +23,5 @@ Write-Host "`n✅ All services starting!" -ForegroundColor Green
 Write-Host "   Frontend : http://localhost:3000" -ForegroundColor White
 Write-Host "   API      : http://localhost:8000" -ForegroundColor White
 Write-Host "   API Docs : http://localhost:8000/docs" -ForegroundColor White
-Write-Host "`n📧 Demo login: admin@demo.com / admin123" -ForegroundColor Cyan
+Write-Host "`n📧 Demo login (no DB): mrudhula22@gmail.com / mrudhula@22 | (with DB seeded): admin@demo.com / admin123" -ForegroundColor Cyan
 Write-Host "   (Run: python data/sample/generate_sample_data.py to seed DB first)" -ForegroundColor Gray

@@ -1,0 +1,113 @@
+{
+  "generated_at": "2026-10-25T15:26:15.820555",
+  "terraform_binary_found": false,
+  "validator": "structural HCL validator (mock \u2014 no terraform binary)",
+  "sanity_check_rejects_malformed": true,
+  "n_candidates": 7,
+  "pass_count": 6,
+  "pass_rate": 0.8571,
+  "current_code_hardcodes_dry_run_passed_true": true,
+  "by_rec_type": {
+    "rightsizing": {
+      "pass": 3,
+      "fail": 0
+    },
+    "idle": {
+      "pass": 1,
+      "fail": 0
+    },
+    "provider_switch": {
+      "pass": 0,
+      "fail": 1
+    },
+    "reserved": {
+      "pass": 1,
+      "fail": 0
+    },
+    "security_storage": {
+      "pass": 1,
+      "fail": 0
+    }
+  },
+  "results": [
+    {
+      "valid": true,
+      "errors": [],
+      "resource_count": 1,
+      "output_count": 2,
+      "has_terraform_block": true,
+      "rec_type": "rightsizing",
+      "reversibility": "FULLY_REVERSIBLE",
+      "currently_hardcoded_dry_run_passed": true,
+      "actual_validated": true
+    },
+    {
+      "valid": true,
+      "errors": [],
+      "resource_count": 1,
+      "output_count": 0,
+      "has_terraform_block": true,
+      "rec_type": "rightsizing",
+      "reversibility": "FULLY_REVERSIBLE",
+      "currently_hardcoded_dry_run_passed": true,
+      "actual_validated": true
+    },
+    {
+      "valid": true,
+      "errors": [],
+      "resource_count": 1,
+      "output_count": 0,
+      "has_terraform_block": true,
+      "rec_type": "rightsizing",
+      "reversibility": "FULLY_REVERSIBLE",
+      "currently_hardcoded_dry_run_passed": true,
+      "actual_validated": true
+    },
+    {
+      "valid": true,
+      "errors": [],
+      "resource_count": 2,
+      "output_count": 0,
+      "has_terraform_block": true,
+      "rec_type": "idle",
+      "reversibility": "PARTIALLY_REVERSIBLE",
+      "currently_hardcoded_dry_run_passed": true,
+      "actual_validated": true
+    },
+    {
+      "valid": false,
+      "errors": [
+        "missing `terraform { }` block"
+      ],
+      "resource_count": 1,
+      "output_count": 3,
+      "has_terraform_block": false,
+      "rec_type": "provider_switch",
+      "reversibility": "PARTIALLY_REVERSIBLE",
+      "currently_hardcoded_dry_run_passed": true,
+      "actual_validated": false
+    },
+    {
+      "valid": true,
+      "errors": [],
+      "resource_count": 1,
+      "output_count": 2,
+      "has_terraform_block": true,
+      "rec_type": "reserved",
+      "reversibility": "FULLY_REVERSIBLE",
+      "currently_hardcoded_dry_run_passed": true,
+      "actual_validated": true
+    },
+    {
+      "valid": true,
+      "errors": [],
+      "resource_count": 1,
+      "output_count": 2,
+      "has_terraform_block": true,
+      "rec_type": "security_storage",
+      "reversibility": "FULLY_REVERSIBLE",
+      "currently_hardcoded_dry_run_passed": true,
+      "actual_validated": true
+    }
+  ]
+}

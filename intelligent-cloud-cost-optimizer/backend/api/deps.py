@@ -24,8 +24,8 @@ async def get_current_user(token: str = Depends(oauth2_scheme)):
     # Demo user fallback (no MongoDB needed)
     if user_id == "demo-user-001":
         return {
-            "id": "demo-user-001", "email": "admin@demo.com",
-            "full_name": "Demo Admin", "is_active": True,
+            "id": "demo-user-001", "email": "mrudhula22@gmail.com",
+            "full_name": "Mrudhula", "is_active": True,
             "is_admin": True, "created_at": "2024-01-01",
         }
 

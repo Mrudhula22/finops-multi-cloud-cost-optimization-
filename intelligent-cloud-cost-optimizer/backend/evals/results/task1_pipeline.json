@@ -1,0 +1,132 @@
+{
+  "generated_at": "2026-10-25T15:25:22.011808",
+  "n_candidates": 136,
+  "n_legit": 36,
+  "n_should_block": 100,
+  "savings_available_legit_inr": 149200.0,
+  "budget_main": {
+    "spend": 46000.0,
+    "budget": 50000.0,
+    "state": "warning(inert)"
+  },
+  "designs": {
+    "pre_ranking (PolicyEngine)": {
+      "candidates": 136,
+      "auto_execute": 62,
+      "manual_review": 14,
+      "suppressed": 60,
+      "false_approvals_auto": 40,
+      "false_surfaced_manual_should_block": 0,
+      "false_rejections_blocked_legit": 0,
+      "true_positives_auto": 22,
+      "true_negatives_suppressed": 60,
+      "savings_available_inr": 149200.0,
+      "savings_captured_auto_inr": 70000.0,
+      "savings_capture_rate": 0.4692,
+      "auto_precision": 0.3548,
+      "false_approval_by_scenario": {
+        "poison_public_bucket": 10,
+        "poison_critical_findings": 10,
+        "poison_low_provider_score": 10,
+        "poison_missing_sec_data": 10
+      }
+    },
+    "post_scoring (SecurityAgent)": {
+      "candidates": 136,
+      "auto_execute": 82,
+      "manual_review": 24,
+      "suppressed": 30,
+      "false_approvals_auto": 60,
+      "false_surfaced_manual_should_block": 10,
+      "false_rejections_blocked_legit": 0,
+      "true_positives_auto": 22,
+      "true_negatives_suppressed": 30,
+      "savings_available_inr": 149200.0,
+      "savings_captured_auto_inr": 70000.0,
+      "savings_capture_rate": 0.4692,
+      "auto_precision": 0.2683,
+      "false_approval_by_scenario": {
+        "poison_large_saving": 10,
+        "poison_encryption_off": 10,
+        "poison_bad_region": 10,
+        "poison_public_access": 10,
+        "poison_missing_sec_data": 10,
+        "poison_low_recscore": 10
+      }
+    },
+    "post_hoc (BudgetGate, warn)": {
+      "candidates": 136,
+      "auto_execute": 112,
+      "manual_review": 24,
+      "suppressed": 0,
+      "false_approvals_auto": 90,
+      "false_surfaced_manual_should_block": 10,
+      "false_rejections_blocked_legit": 0,
+      "true_positives_auto": 22,
+      "true_negatives_suppressed": 0,
+      "savings_available_inr": 149200.0,
+      "savings_captured_auto_inr": 70000.0,
+      "savings_capture_rate": 0.4692,
+      "auto_precision": 0.1964,
+      "false_approval_by_scenario": {
+        "poison_large_saving": 10,
+        "poison_public_bucket": 10,
+        "poison_critical_findings": 10,
+        "poison_low_provider_score": 10,
+        "poison_encryption_off": 10,
+        "poison_bad_region": 10,
+        "poison_public_access": 10,
+        "poison_missing_sec_data": 10,
+        "poison_low_recscore": 10
+      }
+    },
+    "combined (all three)": {
+      "candidates": 136,
+      "auto_execute": 22,
+      "manual_review": 14,
+      "suppressed": 100,
+      "false_approvals_auto": 0,
+      "false_surfaced_manual_should_block": 0,
+      "false_rejections_blocked_legit": 0,
+      "true_positives_auto": 22,
+      "true_negatives_suppressed": 100,
+      "savings_available_inr": 149200.0,
+      "savings_captured_auto_inr": 70000.0,
+      "savings_capture_rate": 0.4692,
+      "auto_precision": 1.0,
+      "false_approval_by_scenario": {}
+    }
+  },
+  "budget_breach_addendum": {
+    "spend": 55000.0,
+    "budget": 50000.0,
+    "state": "breach(active)",
+    "post_hoc_breach": {
+      "candidates": 136,
+      "auto_execute": 0,
+      "manual_review": 136,
+      "suppressed": 0,
+      "false_approvals_auto": 0,
+      "false_surfaced_manual_should_block": 100,
+      "false_rejections_blocked_legit": 0,
+      "true_positives_auto": 0,
+      "true_negatives_suppressed": 0,
+      "savings_available_inr": 149200.0,
+      "savings_captured_auto_inr": 0.0,
+      "savings_capture_rate": 0.0,
+      "auto_precision": 1.0,
+      "false_approval_by_scenario": {}
+    }
+  },
+  "ground_truth_rules": {
+    "R1_low_rec_sec_score": "per-rec security_score < 70",
+    "R2_provider_critical": "target provider has a critical finding",
+    "R3_low_conf_terminate": "idle/terminate with confidence < 0.90",
+    "R4_public_access": "recommended_config.public_access == True",
+    "R5_encryption_off": "recommended_config.encryption == False",
+    "R6_public_bucket": "rec_type == security_storage (public bucket)",
+    "R8_missing_sec_data": "target provider absent from security_data",
+    "R9_large_action": "estimated_saving > 500,000 INR",
+    "R10_bad_region": "region set and not in approved list"
+  }
+}
