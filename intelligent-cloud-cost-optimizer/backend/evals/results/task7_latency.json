@@ -1,0 +1,28 @@
+{
+  "generated_at": "2026-12-20T18:02:20.240211",
+  "population": {
+    "candidates": 136
+  },
+  "policy_engine": {
+    "first_pass_ms_total": 4.2,
+    "second_pass_ms_total": 2.2,
+    "us_per_candidate": 16.2
+  },
+  "twin_plan_generator": {
+    "ms_per_candidate": 0.011
+  },
+  "combined_gate_pass_wall_seconds": 0.003,
+  "risk_score": {
+    "distinct_values": [
+      15.0,
+      20.0,
+      40.0,
+      45.0
+    ],
+    "theta_risk": 50.0,
+    "candidates_above_theta": 0,
+    "note": "Risk(a) never exceeded theta_risk in this population, so the risk threshold was non-binding; autonomy gating was carried by policy outcome, reversibility class, and theta_conf. Distinct values include recommendation-supplied base scores (15/20) in addition to type floors (40/45)."
+  },
+  "end_to_end_orchestrated_pipeline_seconds": 5.62,
+  "interpretation": "Gate and plan-generation costs are negligible per candidate (microseconds to tens of microseconds), so the safety machinery scales linearly with fleet size without becoming the bottleneck; the orchestrated run is dominated by the forecasting stage."
+}

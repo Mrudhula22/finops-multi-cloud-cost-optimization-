@@ -75,17 +75,24 @@ class XGBoostForecaster(BaseForecaster):
 
     # ── Internal ──────────────────────────────────────────────────────────────
 
+    @staticmethod
+    def _to_dt(seq) -> "pd.Series":
+        """Parse mixed 'YYYY-MM' / 'YYYY-MM-DD' history labels robustly."""
+        s = pd.Series([str(d)[:10] for d in seq])
+        short = s.str.len() < 10
+        s = s.where(~short, s.str[:7] + "-01")
+        return pd.to_datetime(s, format="%Y-%m-%d", errors="coerce")
+
     def _xgb_predict(self, periods: int) -> ForecastResult:
         """Recursive multi-step prediction."""
         extended_dates  = list(self._dates)
         extended_values = list(self._values)
 
-        base_date = pd.to_datetime(self._dates[-1])
+        base_date = self._to_dt([self._dates[-1]]).iloc[0]
         predictions = []
 
         for i in range(periods):
-            next_date = base_date + timedelta(days=30 * (i + 1) / 30)  # daily
-            next_date_str = (pd.to_datetime(self._dates[-1]) + timedelta(days=i + 1)).strftime("%Y-%m-%d")
+            next_date_str = (base_date + timedelta(days=i + 1)).strftime("%Y-%m-%d")
 
             # Build features for next step
             df = self._build_features(extended_dates, extended_values)
@@ -109,7 +116,7 @@ class XGBoostForecaster(BaseForecaster):
 
         points = [
             ForecastPoint(
-                date=(pd.to_datetime(self._dates[-1]) + timedelta(days=i + 1)).strftime("%Y-%m-%d"),
+                date=(base_date + timedelta(days=i + 1)).strftime("%Y-%m-%d"),
                 predicted=round(float(predictions_arr[i]), 2),
                 lower=round(max(0, float(predictions_arr[i]) - 1.96 * std_est), 2),
                 upper=round(float(predictions_arr[i]) + 1.96 * std_est, 2),
@@ -147,7 +154,7 @@ class XGBoostForecaster(BaseForecaster):
         )
 
     def _build_features(self, dates: List[str], values: List[float]) -> pd.DataFrame:
-        df = pd.DataFrame({"ds": pd.to_datetime(dates), "y": values})
+        df = pd.DataFrame({"ds": self._to_dt(dates), "y": values})
         df = df.sort_values("ds").reset_index(drop=True)
 
         df["target"]    = df["y"].shift(-1)  # predict next value
@@ -175,7 +182,7 @@ class XGBoostForecaster(BaseForecaster):
         y = np.array(self._values)
         x = np.arange(len(y))
         slope, intercept = np.polyfit(x, y, 1)
-        base_date = pd.to_datetime(self._dates[-1]) if self._dates else datetime.utcnow()
+        base_date = self._to_dt([self._dates[-1]]).iloc[0] if self._dates else datetime.utcnow()
 
         points = []
         for i in range(periods):
