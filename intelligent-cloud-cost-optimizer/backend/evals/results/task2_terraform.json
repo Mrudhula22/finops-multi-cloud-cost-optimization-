@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-10-25T15:26:15.820555",
+  "generated_at": "2026-12-20T17:38:11.006791",
   "terraform_binary_found": false,
   "validator": "structural HCL validator (mock \u2014 no terraform binary)",
   "sanity_check_rejects_malformed": true,
   "n_candidates": 7,
-  "pass_count": 6,
-  "pass_rate": 0.8571,
+  "pass_count": 7,
+  "pass_rate": 1.0,
   "current_code_hardcodes_dry_run_passed_true": true,
   "by_rec_type": {
     "rightsizing": {
@@ -17,8 +17,8 @@
       "fail": 0
     },
     "provider_switch": {
-      "pass": 0,
-      "fail": 1
+      "pass": 1,
+      "fail": 0
     },
     "reserved": {
       "pass": 1,
@@ -75,17 +75,15 @@
       "actual_validated": true
     },
     {
-      "valid": false,
-      "errors": [
-        "missing `terraform { }` block"
-      ],
+      "valid": true,
+      "errors": [],
       "resource_count": 1,
       "output_count": 3,
-      "has_terraform_block": false,
+      "has_terraform_block": true,
       "rec_type": "provider_switch",
       "reversibility": "PARTIALLY_REVERSIBLE",
       "currently_hardcoded_dry_run_passed": true,
-      "actual_validated": false
+      "actual_validated": true
     },
     {
       "valid": true,

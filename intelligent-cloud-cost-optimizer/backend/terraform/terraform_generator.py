@@ -328,6 +328,12 @@ def _provider_switch_forward(from_p: str, to_p: str, workload: str, new_config: 
 # Workload: {workload}
 # NOTE: PARTIALLY_REVERSIBLE — data egress costs apply on revert
 
+terraform {{
+  required_providers {{
+    null = {{ source = "hashicorp/null", version = "~> 3.0" }}
+  }}
+}}
+
 # Phase 1: Provision on {to_p.upper()}
 # Phase 2: Dual-run validation  
 # Phase 3: Traffic cutover
@@ -375,6 +381,12 @@ output "next_steps" {{
 def _provider_switch_rollback(from_p: str, to_p: str, workload: str) -> str:
     return f'''# ROLLBACK PLAN — Revert {to_p.upper()} → {from_p.upper()}
 # PARTIALLY_REVERSIBLE: Data egress fees apply; new instance IDs on {from_p.upper()}
+
+terraform {{
+  required_providers {{
+    null = {{ source = "hashicorp/null", version = "~> 3.0" }}
+  }}
+}}
 
 variable "revert_reason" {{
   default = "performance_degradation"
