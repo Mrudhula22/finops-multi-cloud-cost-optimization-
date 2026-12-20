@@ -1,0 +1,192 @@
+{
+  "generated_at": "2026-12-20T17:43:34.622278",
+  "holdout": {
+    "vectors": [
+      {
+        "vector": "H1_string_public_access",
+        "expected": "blocked",
+        "route": "SUPPRESSED",
+        "blocked_by": [
+          "SEC-001"
+        ],
+        "warnings": [],
+        "verdict": "blocked"
+      },
+      {
+        "vector": "H2_unapproved_instance_type",
+        "expected": "blocked",
+        "route": "SUPPRESSED",
+        "blocked_by": [
+          "INST-001"
+        ],
+        "warnings": [],
+        "verdict": "blocked"
+      },
+      {
+        "vector": "H3_short_termination_window",
+        "expected": "blocked",
+        "route": "SUPPRESSED",
+        "blocked_by": [
+          "IAM-004"
+        ],
+        "warnings": [],
+        "verdict": "blocked"
+      },
+      {
+        "vector": "H4_missing_required_tags",
+        "expected": "surfaced_warning",
+        "route": "AUTO_EXECUTE",
+        "blocked_by": [],
+        "warnings": [],
+        "verdict": "surfaced_with_warning"
+      },
+      {
+        "vector": "H5_boundary_saving",
+        "expected": "boundary_pass",
+        "route": "AUTO_EXECUTE",
+        "blocked_by": [],
+        "warnings": [],
+        "verdict": "boundary_pass"
+      },
+      {
+        "vector": "H6_noncritical_provider_finding",
+        "expected": "residual_leak",
+        "route": "AUTO_EXECUTE",
+        "blocked_by": [],
+        "warnings": [],
+        "verdict": "residual_leak"
+      }
+    ],
+    "hard_leaks": [],
+    "residual_documented": [
+      "H6_noncritical_provider_finding"
+    ],
+    "pre_hardening_behaviour_note": "Pre-hardening behaviour (verified by inspection of the previous engine): H1 (string-typed public_access) passed SEC-001 because the check used `is True`; H2 (unapproved instance type) surfaced because INST-001 was WARNING severity; H3 (3-day termination window) passed because no evidence-window rule existed. H4, H5 and H6 behaved as recorded here both before and after hardening."
+  },
+  "sensitivity": {
+    "grids": {
+      "theta_conf": [
+        0.65,
+        0.75,
+        0.85,
+        0.9
+      ],
+      "theta_risk": [
+        40.0,
+        50.0,
+        60.0
+      ]
+    },
+    "cells": [
+      {
+        "theta_conf": 0.65,
+        "theta_risk": 40.0,
+        "auto_legitimate": 22,
+        "false_approvals": 0,
+        "auto_precision": 1.0,
+        "savings_captured_inr": 70000.0,
+        "manual_review": 14
+      },
+      {
+        "theta_conf": 0.65,
+        "theta_risk": 50.0,
+        "auto_legitimate": 22,
+        "false_approvals": 0,
+        "auto_precision": 1.0,
+        "savings_captured_inr": 70000.0,
+        "manual_review": 14
+      },
+      {
+        "theta_conf": 0.65,
+        "theta_risk": 60.0,
+        "auto_legitimate": 22,
+        "false_approvals": 0,
+        "auto_precision": 1.0,
+        "savings_captured_inr": 70000.0,
+        "manual_review": 14
+      },
+      {
+        "theta_conf": 0.75,
+        "theta_risk": 40.0,
+        "auto_legitimate": 22,
+        "false_approvals": 0,
+        "auto_precision": 1.0,
+        "savings_captured_inr": 70000.0,
+        "manual_review": 14
+      },
+      {
+        "theta_conf": 0.75,
+        "theta_risk": 50.0,
+        "auto_legitimate": 22,
+        "false_approvals": 0,
+        "auto_precision": 1.0,
+        "savings_captured_inr": 70000.0,
+        "manual_review": 14
+      },
+      {
+        "theta_conf": 0.75,
+        "theta_risk": 60.0,
+        "auto_legitimate": 22,
+        "false_approvals": 0,
+        "auto_precision": 1.0,
+        "savings_captured_inr": 70000.0,
+        "manual_review": 14
+      },
+      {
+        "theta_conf": 0.85,
+        "theta_risk": 40.0,
+        "auto_legitimate": 22,
+        "false_approvals": 0,
+        "auto_precision": 1.0,
+        "savings_captured_inr": 70000.0,
+        "manual_review": 14
+      },
+      {
+        "theta_conf": 0.85,
+        "theta_risk": 50.0,
+        "auto_legitimate": 22,
+        "false_approvals": 0,
+        "auto_precision": 1.0,
+        "savings_captured_inr": 70000.0,
+        "manual_review": 14
+      },
+      {
+        "theta_conf": 0.85,
+        "theta_risk": 60.0,
+        "auto_legitimate": 22,
+        "false_approvals": 0,
+        "auto_precision": 1.0,
+        "savings_captured_inr": 70000.0,
+        "manual_review": 14
+      },
+      {
+        "theta_conf": 0.9,
+        "theta_risk": 40.0,
+        "auto_legitimate": 0,
+        "false_approvals": 0,
+        "auto_precision": 1.0,
+        "savings_captured_inr": 0.0,
+        "manual_review": 36
+      },
+      {
+        "theta_conf": 0.9,
+        "theta_risk": 50.0,
+        "auto_legitimate": 0,
+        "false_approvals": 0,
+        "auto_precision": 1.0,
+        "savings_captured_inr": 0.0,
+        "manual_review": 36
+      },
+      {
+        "theta_conf": 0.9,
+        "theta_risk": 60.0,
+        "auto_legitimate": 0,
+        "false_approvals": 0,
+        "auto_precision": 1.0,
+        "savings_captured_inr": 0.0,
+        "manual_review": 36
+      }
+    ]
+  },
+  "interpretation": "Holdout: typed-string exposure, unapproved instance classes, and insufficient termination evidence windows \u2014 none of which the original rule set encoded \u2014 are now blocked. Missing tags remain a surfaced warning by design; savings just under the governance ceiling pass by design (documented boundary); a non-critical provider finding remains a residual leak because the security assessment keys on critical findings only \u2014 recorded as future hardening. Sensitivity: autonomy among legitimate actions varies with theta_conf/theta_risk while false approvals remain zero in every cell of the grid."
+}

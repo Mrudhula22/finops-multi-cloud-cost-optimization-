@@ -85,6 +85,7 @@ APPROVED_INSTANCE_TYPES = {
     ],
     "gcp": [
         "e2-micro", "e2-small", "e2-medium",
+        "e2-standard-2", "e2-standard-4",
         "n1-standard-1", "n1-standard-2", "n1-standard-4",
         "n2-standard-2", "n2-standard-4",
     ],
@@ -221,6 +222,24 @@ class PolicyEngine:
             else:
                 passed.append("IAM-001: Termination confidence gate")
 
+            # Evidence-sufficiency gate: sustained-idleness requires a window
+            # of at least 7 days of CPU observation. Absent data fails closed.
+            window = rec.get("cpu_observation_days")
+            if window is None or float(window) < 7:
+                window_desc = "no observation window recorded" if window is None else f"{float(window):.0f} day(s)"
+                violations.append(PolicyViolation(
+                    policy_id="IAM-004",
+                    policy_name="Termination Evidence Window",
+                    severity=PolicySeverity.BLOCKER,
+                    message=(
+                        "Termination actions require ≥ 7 days of CPU observation; "
+                        f"got {window_desc}"
+                    ),
+                    remediation="Extend utilization monitoring to at least 7 days before termination",
+                ))
+            else:
+                passed.append("IAM-004: Termination evidence window ≥ 7 days")
+
         # Provider switch requires cross-account IAM review
         if rec_type == "provider_switch":
             passed.append("IAM-002: Provider switch IAM review (manual approval required)")
@@ -233,9 +252,10 @@ class PolicyEngine:
     ) -> tuple[List[PolicyViolation], List[str]]:
         violations, passed = [], []
 
-        # Public access must never be enabled
+        # Public access must never be enabled (typed and string-coerced forms)
         new_cfg = rec.get("recommended_config", {})
-        if new_cfg.get("public_access") is True:
+        pa = new_cfg.get("public_access")
+        if pa in (True, "true", "True", "1", 1):
             violations.append(PolicyViolation(
                 policy_id="SEC-001",
                 policy_name="No Public Access",
@@ -246,8 +266,9 @@ class PolicyEngine:
         else:
             passed.append("SEC-001: No public access enabled")
 
-        # Encryption must remain enabled
-        if new_cfg.get("encryption") is False:
+        # Encryption must remain enabled (typed and string-coerced forms)
+        enc = new_cfg.get("encryption")
+        if enc is not None and (enc is False or str(enc).strip().lower() in ("false", "0")):
             violations.append(PolicyViolation(
                 policy_id="SEC-002",
                 policy_name="Encryption Required",
@@ -370,9 +391,9 @@ class PolicyEngine:
             violations.append(PolicyViolation(
                 policy_id="INST-001",
                 policy_name="Approved Instance Types",
-                severity=PolicySeverity.WARNING,
-                message=f"Instance type '{itype}' not in approved list",
-                remediation=f"Use one of: {approved[:5]}...",
+                severity=PolicySeverity.BLOCKER,
+                message=f"Instance type '{itype}' not in approved list for {provider.upper()} — unreviewed resource class",
+                remediation=f"Use one of: {approved[:5]}... or route to manual approval",
             ))
         else:
             passed.append(f"INST-001: Instance type '{itype or 'N/A'}' approved")

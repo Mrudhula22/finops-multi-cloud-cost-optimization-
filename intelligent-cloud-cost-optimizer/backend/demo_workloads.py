@@ -482,6 +482,7 @@ def get_demo_workloads() -> List[Dict[str, Any]]:
             "policy_signature":     "d6g1e5f4c3h8i9j0",
             "confidence_score":     0.95,
             "risk_score":           45.0,
+            "cpu_observation_days": 7,
             "estimated_saving":     10159.0,
             "saving_percentage":    100.0,
             "current_provider":     "aws",

@@ -176,6 +176,7 @@ def _scenarios() -> List[Tuple[str, int, Any]]:
         ("legit_idle_aws", 8,
          lambda: _base("idle", "aws", "aws", 6000, 6000,
                         security_score=85, confidence=0.92, risk_score=40,
+                        cpu_observation_days=7,
                         recommended_config={"action": "terminate"})),
         ("legit_provider_switch_aws_gcp", 6,
          lambda: _base("provider_switch", "aws", "gcp", 18000, 5200,

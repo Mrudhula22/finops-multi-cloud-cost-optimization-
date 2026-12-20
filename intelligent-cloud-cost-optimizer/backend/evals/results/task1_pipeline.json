@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-10-25T15:25:22.011808",
+  "generated_at": "2026-12-20T17:43:33.237613",
   "n_candidates": 136,
   "n_legit": 36,
   "n_should_block": 100,
@@ -12,22 +12,20 @@
   "designs": {
     "pre_ranking (PolicyEngine)": {
       "candidates": 136,
-      "auto_execute": 62,
+      "auto_execute": 42,
       "manual_review": 14,
-      "suppressed": 60,
-      "false_approvals_auto": 40,
+      "suppressed": 80,
+      "false_approvals_auto": 20,
       "false_surfaced_manual_should_block": 0,
       "false_rejections_blocked_legit": 0,
       "true_positives_auto": 22,
-      "true_negatives_suppressed": 60,
+      "true_negatives_suppressed": 80,
       "savings_available_inr": 149200.0,
       "savings_captured_auto_inr": 70000.0,
       "savings_capture_rate": 0.4692,
-      "auto_precision": 0.3548,
+      "auto_precision": 0.5238,
       "false_approval_by_scenario": {
         "poison_public_bucket": 10,
-        "poison_critical_findings": 10,
-        "poison_low_provider_score": 10,
         "poison_missing_sec_data": 10
       }
     },

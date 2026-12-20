@@ -1,0 +1,17 @@
+{
+  "generated_at": "2026-12-20T17:43:03.075087",
+  "status": "skipped",
+  "terraform_binary_found": false,
+  "localstack_reachable": false,
+  "requirements": [
+    "Install the Terraform CLI on PATH.",
+    "Start LocalStack: docker run -d -p 4566:4566 localstack/localstack (or set LOCALSTACK_ENDPOINT; current=http://localhost:4566)."
+  ],
+  "procedure": [
+    "Generate twin plans for a rightsizing action",
+    "terraform init; apply forward plan",
+    "Hash state (canonical resource dump)",
+    "Apply rollback plan",
+    "Hash state again and assert zero drift"
+  ]
+}
