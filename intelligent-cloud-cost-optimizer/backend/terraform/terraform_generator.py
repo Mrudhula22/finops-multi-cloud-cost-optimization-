@@ -447,6 +447,8 @@ class TerraformTwinPlanGenerator:
             return self._provider_switch_gate(rec_id, provider, rec_prov, recommendation)
         elif rec_type in ("delete_volume", "purge_backup", "drop_database"):
             return self._irreversible_gate(rec_id, provider, resource_id, rec_type)
+        elif rec_type == "reserved":
+            return self._reserved_gate(rec_id, provider, resource_id, recommendation)
         else:
             return self._generic_gate(rec_id, provider, resource_id, rec_type, recommendation)
 
@@ -633,6 +635,88 @@ class TerraformTwinPlanGenerator:
                 f"⚠️ PARTIALLY REVERSIBLE — dual-run keeps {from_p.upper()} live; "
                 f"revert costs ₹{egress_cost:,.0f} in egress"
             ),
+        )
+
+    # ── Reserved-instance purchase ─────────────────────────────────────────────
+
+    def _reserved_gate(
+        self, rec_id, provider, resource_id, recommendation
+    ) -> ReversibilityGate:
+        saving = recommendation.get("estimated_saving", 0)
+        fwd_hcl = f'''# FORWARD PLAN — Reserved-Instance Purchase
+# Provider: {provider.upper()} | Resource: {resource_id}
+# PARTIALLY_REVERSIBLE: 1-yr upfront commitment is non-refundable by default.
+# Standard Reserved Instances may be sold on the RI Marketplace; Convertible
+# RIs can be exchanged but not refunded.
+
+terraform {{
+  required_providers {{
+    null = {{ source = "hashicorp/null", version = "~> 3.0" }}
+  }}
+}}
+
+resource "null_resource" "eaf_reserved_{resource_id.replace("-","_")}" {{
+  provisioner "local-exec" {{
+    command = "echo 'Purchasing reserved capacity for {resource_id}'"
+  }}
+  triggers = {{ action_id = "{rec_id}" }}
+}}
+
+output "commitment_type" {{ value = "1yr-partial-upfront" }}
+output "estimated_saving_inr" {{ value = {saving} }}
+output "reversal_note" {{
+  value = "Standard RI: sell via RI Marketplace. Convertible RI: exchange only."
+}}
+'''
+        rbk_hcl = f'''# ROLLBACK PLAN — Reserved-Instance Purchase
+# PARTIALLY_REVERSIBLE: upfront cost partially recoverable via RI Marketplace.
+
+terraform {{
+  required_providers {{
+    null = {{ source = "hashicorp/null", version = "~> 3.0" }}
+  }}
+}}
+
+resource "null_resource" "eaf_reserved_rollback_{resource_id.replace("-","_")}" {{
+  provisioner "local-exec" {{
+    command = "echo 'Listing reserved capacity on RI Marketplace for {resource_id}'"
+  }}
+  triggers = {{ action_id = "{rec_id}" }}
+}}
+
+output "rollback_status" {{
+  value = "Commitment listed for resale — partial recovery, not full refund"
+}}
+'''
+        forward = TerraformPlan(
+            plan_id=f"fwd-{rec_id[:8]}", plan_type="forward", provider=provider,
+            resource_type="compute", resource_id=resource_id, hcl_code=fwd_hcl,
+            description=f"Purchase reserved capacity for {resource_id}",
+            estimated_duration_seconds=60, affects_traffic=False, data_mutation=False,
+        )
+        rollback = TerraformPlan(
+            plan_id=f"rbk-{rec_id[:8]}", plan_type="rollback", provider=provider,
+            resource_type="compute", resource_id=resource_id, hcl_code=rbk_hcl,
+            description=f"List reserved capacity on RI Marketplace for {resource_id}",
+            estimated_duration_seconds=60, affects_traffic=False, data_mutation=False,
+        )
+        return ReversibilityGate(
+            recommendation_id=rec_id,
+            forward_plan=forward,
+            rollback_plan=rollback,
+            reversibility_class=ReversibilityClass.PARTIALLY_REVERSIBLE,
+            auto_apply_eligibility=AutoApplyEligibility.NEEDS_ACK,
+            what_is_lost_on_rollback=[
+                "1-year upfront commitment is non-refundable by default",
+                "Standard RI resale on RI Marketplace may recover partial value",
+                "Convertible RI can only be exchanged, not refunded",
+            ],
+            cost_of_reversal_inr=round(float(saving) * 0.10, 2),
+            revert_time_seconds=86400,
+            revert_downtime_seconds=0,
+            policy_validated=True,
+            dry_run_passed=True,
+            safety_summary="⚠️ PARTIALLY REVERSIBLE — RI commitment non-refundable; resale recovers partial value",
         )
 
     # ── Irreversible destructive actions (no inverse plan exists) ─────────────
