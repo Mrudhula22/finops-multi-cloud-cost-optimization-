@@ -38,7 +38,7 @@ class ProviderPriceState:
     base_price: float             # cost floor (provider's marginal cost proxy)
     market_share: float           # 0-1
     switching_cost: float         # INR — how much it costs tenant to switch away
-    demand_elasticity: float      # how sensitive price is to demand shift
+    price_responsiveness: float  # dimensionless weight on competitor-price gap (not demand elasticity)
     spot_discount: float          # current spot/preemptible discount %
     committed_discount: float     # 1yr reserved discount %
     egress_cost_per_gb: float     # INR/GB — often hidden cost
@@ -90,7 +90,7 @@ PROVIDER_STATES: Dict[str, ProviderPriceState] = {
         base_price=14000,
         market_share=0.32,
         switching_cost=8000,
-        demand_elasticity=0.15,
+        price_responsiveness=0.15,
         spot_discount=0.68,
         committed_discount=0.35,
         egress_cost_per_gb=7.0,
@@ -102,7 +102,7 @@ PROVIDER_STATES: Dict[str, ProviderPriceState] = {
         base_price=13000,
         market_share=0.22,
         switching_cost=7500,
-        demand_elasticity=0.18,
+        price_responsiveness=0.18,
         spot_discount=0.70,
         committed_discount=0.38,
         egress_cost_per_gb=7.5,
@@ -114,7 +114,7 @@ PROVIDER_STATES: Dict[str, ProviderPriceState] = {
         base_price=11000,
         market_share=0.11,
         switching_cost=6500,
-        demand_elasticity=0.22,
+        price_responsiveness=0.22,
         spot_discount=0.72,
         committed_discount=0.40,
         egress_cost_per_gb=8.0,
@@ -150,7 +150,7 @@ class GameTheoryPricingEngine:
             eq_price = (
                 state.base_price
                 + state.switching_cost * (1 - state.market_share)
-                + (avg_competitor_price - state.base_price) * state.demand_elasticity
+                + (avg_competitor_price - state.base_price) * state.price_responsiveness
             )
             eq_price = max(state.base_price, min(eq_price, state.current_price * 1.15))
 
@@ -189,8 +189,8 @@ class GameTheoryPricingEngine:
         share = min(tenant_monthly_spend / max(total_market_size, 1), 0.01)
         demand_shift = share * 100  # % change in demand if tenant migrates
         # Providers reprice proportionally to demand shift, scaled by elasticity
-        avg_elasticity = np.mean([s.demand_elasticity for s in self.states.values()])
-        price_response = demand_shift * avg_elasticity
+        avg_responsiveness = np.mean([s.price_responsiveness for s in self.states.values()])
+        price_response = demand_shift * avg_responsiveness
         # Large tenants trigger copycat behaviour (others follow the cheaper provider)
         copycat_prob = min(share * 500, 0.30)
 
