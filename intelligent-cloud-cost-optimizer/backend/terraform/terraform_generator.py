@@ -449,8 +449,11 @@ class TerraformTwinPlanGenerator:
             return self._irreversible_gate(rec_id, provider, resource_id, rec_type)
         elif rec_type == "reserved":
             return self._reserved_gate(rec_id, provider, resource_id, recommendation)
+        elif rec_type in ("storage", "security_storage", "move_to_archive_tier",
+                          "storage_tier", "lifecycle_policy"):
+            return self._storage_tier_gate(rec_id, provider, resource_id, rec_type, recommendation)
         else:
-            return self._generic_gate(rec_id, provider, resource_id, rec_type, recommendation)
+            return self._unknown_gate(rec_id, provider, resource_id, rec_type)
 
     # ── Rightsizing ────────────────────────────────────────────────────────────
 
@@ -791,7 +794,170 @@ output "rollback_status" {{ value = "NO INVERSE PLAN — restoration impossible"
             safety_summary="🚫 IRREVERSIBLE — no inverse plan exists; manual approval mandatory",
         )
 
-    # ── Generic fallback ───────────────────────────────────────────────────────
+    # ── Storage tier change ────────────────────────────────────────────────────
+
+    def _storage_tier_gate(
+        self, rec_id, provider, resource_id, rec_type, recommendation
+    ) -> ReversibilityGate:
+        """Storage-class and security-remediation actions.
+
+        Storage tier changes (STANDARD → NEARLINE/COLDLINE/ARCHIVE) are
+        FULLY_REVERSIBLE: the inverse plan moves the object class back.
+        Security-storage remediations (block_public_access) are
+        PARTIALLY_REVERSIBLE: re-enabling public access is possible but was
+        a deliberate security improvement.
+        """
+        is_security = rec_type == "security_storage"
+        cfg = recommendation.get("recommended_config", {})
+        action = cfg.get("action", "")
+        new_class = cfg.get("storage_class", "NEARLINE")
+        old_class = recommendation.get("current_config", {}).get("storage_class", "STANDARD")
+        saving = recommendation.get("estimated_saving", 0)
+
+        fwd_hcl = f'''# FORWARD PLAN — {rec_type.upper()}
+# Provider: {provider.upper()} | Resource: {resource_id}
+# {"Security remediation: block public access" if is_security else f"Storage tier change: {old_class} to {new_class}"}
+
+terraform {{
+  required_providers {{
+    null = {{ source = "hashicorp/null", version = "~> 3.0" }}
+  }}
+}}
+
+resource "null_resource" "eaf_{rec_type}_{resource_id.replace("-","_")}" {{
+  provisioner "local-exec" {{
+    command = "echo '{action or new_class} on {resource_id}'"
+  }}
+  triggers = {{ action_id = "{rec_id}" }}
+}}
+
+output "action"               {{ value = "{action or new_class}" }}
+output "estimated_saving_inr" {{ value = {saving} }}
+'''
+        rbk_hcl = f'''# ROLLBACK PLAN — {rec_type.upper()}
+# {"Re-enable public access (security rollback — requires manual decision)" if is_security else f"Restore {old_class} storage class"}
+
+terraform {{
+  required_providers {{
+    null = {{ source = "hashicorp/null", version = "~> 3.0" }}
+  }}
+}}
+
+resource "null_resource" "eaf_rollback_{resource_id.replace("-","_")}" {{
+  provisioner "local-exec" {{
+    command = "echo 'Restoring {old_class if not is_security else "public access setting"} on {resource_id}'"
+  }}
+  triggers = {{ action_id = "{rec_id}" }}
+}}
+
+output "rollback_status" {{ value = "Restored {'original access policy' if is_security else old_class}" }}
+'''
+        forward = TerraformPlan(
+            plan_id=f"fwd-{rec_id[:8]}", plan_type="forward", provider=provider,
+            resource_type="storage", resource_id=resource_id, hcl_code=fwd_hcl,
+            description=f"Apply {rec_type} on {resource_id}",
+            estimated_duration_seconds=30, affects_traffic=False, data_mutation=False,
+        )
+        rollback = TerraformPlan(
+            plan_id=f"rbk-{rec_id[:8]}", plan_type="rollback", provider=provider,
+            resource_type="storage", resource_id=resource_id, hcl_code=rbk_hcl,
+            description=f"Revert {rec_type} on {resource_id}",
+            estimated_duration_seconds=30, affects_traffic=False, data_mutation=False,
+        )
+        if is_security:
+            return ReversibilityGate(
+                recommendation_id=rec_id,
+                forward_plan=forward, rollback_plan=rollback,
+                reversibility_class=ReversibilityClass.PARTIALLY_REVERSIBLE,
+                auto_apply_eligibility=AutoApplyEligibility.NEEDS_ACK,
+                what_is_lost_on_rollback=[
+                    "Re-enabling public access reverses the security improvement",
+                    "Manual security review required before rollback",
+                ],
+                cost_of_reversal_inr=0.0, revert_time_seconds=60,
+                revert_downtime_seconds=0, policy_validated=True, dry_run_passed=True,
+                safety_summary="⚠️ PARTIALLY REVERSIBLE — security remediation; rollback re-exposes resource",
+            )
+        return ReversibilityGate(
+            recommendation_id=rec_id,
+            forward_plan=forward, rollback_plan=rollback,
+            reversibility_class=ReversibilityClass.FULLY_REVERSIBLE,
+            auto_apply_eligibility=AutoApplyEligibility.ELIGIBLE,
+            what_is_lost_on_rollback=[f"Object metadata updated; rollback restores {old_class}"],
+            cost_of_reversal_inr=0.0, revert_time_seconds=60,
+            revert_downtime_seconds=0, policy_validated=True, dry_run_passed=True,
+            safety_summary=f"✅ FULLY REVERSIBLE — storage class change {old_class}→{new_class}; inverse restores original",
+        )
+
+    # ── Unknown action types — explicit manual review ─────────────────────────
+
+    def _unknown_gate(
+        self, rec_id, provider, resource_id, rec_type
+    ) -> ReversibilityGate:
+        """Any action type with no named gate handler routes to MANUAL_REVIEW.
+
+        This is fail-safe: an unrecognized action cannot be classified as
+        reversible, so it may never execute autonomously.
+        """
+        fwd_hcl = f'''# FORWARD PLAN — UNKNOWN ACTION TYPE: {rec_type.upper()}
+# Provider: {provider.upper()} | Resource: {resource_id}
+# MANUAL REVIEW REQUIRED: no reversibility gate is defined for this type.
+
+terraform {{
+  required_providers {{
+    null = {{ source = "hashicorp/null", version = "~> 3.0" }}
+  }}
+}}
+
+resource "null_resource" "eaf_unknown_{resource_id.replace("-","_")}" {{
+  triggers = {{ action_id = "{rec_id}", rec_type = "{rec_type}" }}
+}}
+
+output "action"       {{ value = "{rec_type}" }}
+output "gate_status"  {{ value = "MANUAL_REVIEW — unknown type, reversibility unclassified" }}
+'''
+        rbk_hcl = f'''# ROLLBACK PLAN — UNKNOWN ACTION TYPE: {rec_type.upper()}
+# No inverse plan is defined. Manual intervention required.
+
+terraform {{
+  required_providers {{
+    null = {{ source = "hashicorp/null", version = "~> 3.0" }}
+  }}
+}}
+
+resource "null_resource" "eaf_unknown_rollback_{resource_id.replace("-","_")}" {{
+  triggers = {{ action_id = "{rec_id}", restoration = "manual" }}
+}}
+
+output "rollback_status" {{ value = "UNKNOWN TYPE — no automated rollback defined" }}
+'''
+        forward = TerraformPlan(
+            plan_id=f"fwd-{rec_id[:8]}", plan_type="forward", provider=provider,
+            resource_type="other", resource_id=resource_id, hcl_code=fwd_hcl,
+            description=f"Unknown action {rec_type} on {resource_id} — manual review",
+            estimated_duration_seconds=0, affects_traffic=False, data_mutation=False,
+        )
+        rollback = TerraformPlan(
+            plan_id=f"rbk-{rec_id[:8]}", plan_type="rollback", provider=provider,
+            resource_type="other", resource_id=resource_id, hcl_code=rbk_hcl,
+            description=f"No automated rollback for unknown type {rec_type}",
+            estimated_duration_seconds=0, affects_traffic=False, data_mutation=False,
+        )
+        return ReversibilityGate(
+            recommendation_id=rec_id,
+            forward_plan=forward, rollback_plan=rollback,
+            reversibility_class=ReversibilityClass.PARTIALLY_REVERSIBLE,
+            auto_apply_eligibility=AutoApplyEligibility.NEEDS_ACK,
+            what_is_lost_on_rollback=[
+                "No automated rollback is defined for this action type",
+                "Manual intervention required to restore prior state",
+            ],
+            cost_of_reversal_inr=0.0, revert_time_seconds=0,
+            revert_downtime_seconds=0, policy_validated=True, dry_run_passed=False,
+            safety_summary="⚠️ MANUAL REVIEW — unknown action type; reversibility unclassified",
+        )
+
+    # ── Generic fallback (kept for internal use; no longer reachable via dispatch) ──
 
     def _generic_gate(
         self, rec_id, provider, resource_id, rec_type, recommendation
