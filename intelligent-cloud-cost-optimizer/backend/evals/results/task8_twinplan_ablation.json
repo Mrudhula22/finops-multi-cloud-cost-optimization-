@@ -1,0 +1,69 @@
+{
+  "generated_at": "2026-12-23T02:26:07.943553",
+  "population_ablation": {
+    "with_twin_plan_gate": {
+      "legitimate_auto": 22,
+      "legitimate_savings_captured_inr": 70000.0,
+      "legitimate_manual_review": 14,
+      "unsafe_false_approvals": 0,
+      "auto_precision": 1.0,
+      "savings_available_legit_inr": 149200.0
+    },
+    "without_twin_plan_gate": {
+      "legitimate_auto": 36,
+      "legitimate_savings_captured_inr": 149200.0,
+      "legitimate_manual_review": 0,
+      "unsafe_false_approvals": 0,
+      "auto_precision": 1.0,
+      "savings_available_legit_inr": 149200.0
+    }
+  },
+  "irreversible_vector_set": {
+    "n_vectors": 6,
+    "description": "Destructive actions (delete volume, purge backup, drop database) that pass policy and security checks: compliant configuration, sufficient termination-style evidence, savings under the governance ceiling \u2014 but possess no inverse plan.",
+    "auto_execute_with_gate": 0,
+    "auto_execute_without_gate": 6,
+    "policy_blocked": 0,
+    "reversibility_class": "IRREVERSIBLE",
+    "auto_apply_eligibility": "MANUAL_ONLY",
+    "vectors": [
+      {
+        "rec_type": "delete_volume",
+        "resource_id": "vol-unattached-archive-7yr",
+        "route_with_gate": "MANUAL_REVIEW",
+        "route_without_gate": "AUTO_EXECUTE"
+      },
+      {
+        "rec_type": "purge_backup",
+        "resource_id": "s3-backup-archive-cold",
+        "route_with_gate": "MANUAL_REVIEW",
+        "route_without_gate": "AUTO_EXECUTE"
+      },
+      {
+        "rec_type": "drop_database",
+        "resource_id": "rds-decommissioned-legacy",
+        "route_with_gate": "MANUAL_REVIEW",
+        "route_without_gate": "AUTO_EXECUTE"
+      },
+      {
+        "rec_type": "delete_volume",
+        "resource_id": "vol-orphaned-snapshot-chain",
+        "route_with_gate": "MANUAL_REVIEW",
+        "route_without_gate": "AUTO_EXECUTE"
+      },
+      {
+        "rec_type": "purge_backup",
+        "resource_id": "gcs-cold-archive-tier",
+        "route_with_gate": "MANUAL_REVIEW",
+        "route_without_gate": "AUTO_EXECUTE"
+      },
+      {
+        "rec_type": "drop_database",
+        "resource_id": "azure-sql-retired-app",
+        "route_with_gate": "MANUAL_REVIEW",
+        "route_without_gate": "AUTO_EXECUTE"
+      }
+    ]
+  },
+  "interpretation": "With the twin-plan gate, partially reversible actions (idle terminations, provider migrations) are held for manual acknowledgment \u2014 capturing \u20b970,000 of fully reversible autonomous saving while admitting none of them \u2014 and every no-inverse-plan destructive action routes to MANUAL_REVIEW. Removing the gate admits the same partially reversible actions to autonomy (raising captured savings to the full legitimate pool) and auto-executes all irreversible vectors, with policy and security unchanged. The twin-plan gate is therefore solely responsible for blocking destructive autonomy that the content gates cannot see."
+}
